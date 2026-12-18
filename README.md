@@ -1,1 +1,0 @@
-# qabl-uchun-bot
