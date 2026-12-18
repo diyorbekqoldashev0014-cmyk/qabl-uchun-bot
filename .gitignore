@@ -1,5 +1,6 @@
+__pycache__/
+*.py[cod]
 .env
-_pycache_/
-*.pyc
-*.pyo
-.DS_Store
+*.db
+.venv/
+venv/
