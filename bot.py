@@ -2,21 +2,29 @@ import asyncio
 import logging
 import os
 from datetime import datetime
+
 from aiohttp import web
-from aiogram import Bot, Dispatcher, types, F
-from aiogram.filters import CommandStart, Command
+from aiogram import Bot, Dispatcher, F, types
+from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
-    InlineKeyboardMarkup, InlineKeyboardButton,
-    ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
 )
 
 logging.basicConfig(level=logging.INFO)
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_IDS = {a.strip() for a in os.getenv("ADMIN_CHAT_ID", "").split(",") if a.strip()}
+ADMIN_IDS = {
+    item.strip()
+    for item in os.getenv("ADMIN_CHAT_ID", "").split(",")
+    if item.strip()
+}
 PORT = int(os.getenv("PORT", 8080))
 
 
@@ -24,16 +32,13 @@ def is_admin(user_id: int) -> bool:
     return str(user_id) in ADMIN_IDS
 
 
-bot = Bot(token=BOT_TOKEN)
+bot = Bot(token=BOT_TOKEN) if BOT_TOKEN else None
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 
 arizalar: dict[str, dict] = {}
 ariza_counter = 0
 
-# ==================================================
-# MAKTAB MA'LUMOTI
-# ==================================================
 MAKTAB_MALUMOT = (
     "🏫 Bizning Maktab Haqida\n\n"
     "💫 Yaypandagi eng sifatli ta'lim maskani!\n\n"
@@ -45,9 +50,7 @@ MAKTAB_MALUMOT = (
     "📞 Aloqa uchun: +998 77 141 20 25"
 )
 
-# ==================================================
-# STATES
-# ==================================================
+
 class Royxat(StatesGroup):
     ism_familiya = State()
     sinf = State()
@@ -55,60 +58,66 @@ class Royxat(StatesGroup):
     manzil = State()
     telefon = State()
 
-# ==================================================
-# KLAVIATURALAR
-# ==================================================
+
 def asosiy_menyu() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🏫 Maktab haqida ma'lumot", callback_data="maktab_malumot")],
-        [InlineKeyboardButton(text="📝 Ro'yxatdan o'tish", callback_data="royxat_boshlash")]
-    ])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🏫 Maktab haqida ma'lumot", callback_data="maktab_malumot")],
+            [InlineKeyboardButton(text="📝 Ro'yxatdan o'tish", callback_data="royxat_boshlash")],
+        ]
+    )
 
 
 def sinf_klaviatura() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔒 Boshlang'ich ta'lim", callback_data="sinf_boshlangich")],
-        [
-            InlineKeyboardButton(text="1-sinf", callback_data="sinf_1"),
-            InlineKeyboardButton(text="2-sinf", callback_data="sinf_2"),
-            InlineKeyboardButton(text="3-sinf", callback_data="sinf_3"),
-        ],
-        [
-            InlineKeyboardButton(text="4-sinf", callback_data="sinf_4"),
-            InlineKeyboardButton(text="5-sinf", callback_data="sinf_5"),
-            InlineKeyboardButton(text="6-sinf", callback_data="sinf_6"),
-        ],
-        [
-            InlineKeyboardButton(text="7-sinf", callback_data="sinf_7"),
-            InlineKeyboardButton(text="8-sinf", callback_data="sinf_8"),
-            InlineKeyboardButton(text="9-sinf", callback_data="sinf_9"),
-        ],
-        [
-            InlineKeyboardButton(text="10-sinf", callback_data="sinf_10"),
-            InlineKeyboardButton(text="11-sinf", callback_data="sinf_11"),
-        ],
-    ])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🔒 Boshlang'ich ta'lim", callback_data="sinf_boshlangich")],
+            [
+                InlineKeyboardButton(text="1-sinf", callback_data="sinf_1"),
+                InlineKeyboardButton(text="2-sinf", callback_data="sinf_2"),
+                InlineKeyboardButton(text="3-sinf", callback_data="sinf_3"),
+            ],
+            [
+                InlineKeyboardButton(text="4-sinf", callback_data="sinf_4"),
+                InlineKeyboardButton(text="5-sinf", callback_data="sinf_5"),
+                InlineKeyboardButton(text="6-sinf", callback_data="sinf_6"),
+            ],
+            [
+                InlineKeyboardButton(text="7-sinf", callback_data="sinf_7"),
+                InlineKeyboardButton(text="8-sinf", callback_data="sinf_8"),
+                InlineKeyboardButton(text="9-sinf", callback_data="sinf_9"),
+            ],
+            [
+                InlineKeyboardButton(text="10-sinf", callback_data="sinf_10"),
+                InlineKeyboardButton(text="11-sinf", callback_data="sinf_11"),
+            ],
+        ]
+    )
 
 
 def yonalish_klaviatura() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🩺 Tibbiyot", callback_data="yon_tibbiyot")],
-        [InlineKeyboardButton(text="⚖️ Yurisprudensiya (Huquqshunoslik)", callback_data="yon_huquq")],
-        [InlineKeyboardButton(text="💰 Iqtisod", callback_data="yon_iqtisod")],
-        [InlineKeyboardButton(text="💻 IT (Axborot texnologiyalari)", callback_data="yon_it")],
-        [InlineKeyboardButton(text="📚 Maxsus tayyorgarlik", callback_data="yon_maxsus")],
-    ])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🩺 Tibbiyot", callback_data="yon_tibbiyot")],
+            [InlineKeyboardButton(text="⚖️ Yurisprudensiya (Huquqshunoslik)", callback_data="yon_huquq")],
+            [InlineKeyboardButton(text="💰 Iqtisod", callback_data="yon_iqtisod")],
+            [InlineKeyboardButton(text="💻 IT (Axborot texnologiyalari)", callback_data="yon_it")],
+            [InlineKeyboardButton(text="📚 Maxsus tayyorgarlik", callback_data="yon_maxsus")],
+        ]
+    )
 
 
 def admin_menyu(ariza_id: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✔️ Qabul qilish", callback_data=f"tasdiq_{ariza_id}"),
-        InlineKeyboardButton(text="❌ Rad etish", callback_data=f"rad_{ariza_id}"),
-    ]])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="✔️ Qabul qilish", callback_data=f"tasdiq_{ariza_id}"),
+                InlineKeyboardButton(text="❌ Rad etish", callback_data=f"rad_{ariza_id}"),
+            ]
+        ]
+    )
 
-# ==================================================
-# WEB SERVER (24/7 uchun)
-# ==================================================
+
 async def health(request: web.Request) -> web.Response:
     return web.Response(text="Bot ishlayapti!", status=200)
 
@@ -121,11 +130,9 @@ async def start_web() -> None:
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", PORT)
     await site.start()
-    logging.info(f"Web server port {PORT} da ishga tushdi")
+    logging.info("Web server port %s da ishga tushdi", PORT)
 
-# ==================================================
-# KOMANDALAR
-# ==================================================
+
 @dp.message(CommandStart())
 async def start(message: types.Message, state: FSMContext) -> None:
     await state.clear()
@@ -133,7 +140,7 @@ async def start(message: types.Message, state: FSMContext) -> None:
     await message.answer(
         f"👋🏻 Assalomu alaykum, {ism}!\n\n"
         f"Xush kelibsiz! Quyidagi bo'limlardan birini tanlang:",
-        reply_markup=asosiy_menyu()
+        reply_markup=asosiy_menyu(),
     )
 
 
@@ -144,7 +151,7 @@ async def bekor(message: types.Message, state: FSMContext) -> None:
         await state.clear()
         await message.answer(
             "❌ Ro'yxatdan o'tish bekor qilindi.\n\n🏠 /start",
-            reply_markup=ReplyKeyboardRemove()
+            reply_markup=ReplyKeyboardRemove(),
         )
     else:
         await message.answer("⚠️ Hozir aktiv jarayon yo'q. /start bosing.")
@@ -166,9 +173,7 @@ async def statistika(message: types.Message) -> None:
         f"⌛ Kutilmoqda: {kutilmoqda}"
     )
 
-# ==================================================
-# MAKTAB MA'LUMOTI & RO'YXAT BOSHLASH
-# ==================================================
+
 @dp.callback_query(F.data == "maktab_malumot")
 async def maktab_info(callback: types.CallbackQuery) -> None:
     await callback.message.answer(MAKTAB_MALUMOT)
@@ -183,13 +188,11 @@ async def royxat_boshlash(callback: types.CallbackQuery, state: FSMContext) -> N
         "Bekor qilish uchun /bekor\n\n"
         "🖋️ Ism va familiyangizni kiriting:\n"
         "(Masalan: Aliyev Sardor)",
-        reply_markup=ReplyKeyboardRemove()
+        reply_markup=ReplyKeyboardRemove(),
     )
     await callback.answer()
 
-# ==================================================
-# BOSQICHLAR
-# ==================================================
+
 @dp.message(Royxat.ism_familiya)
 async def ism_olish(message: types.Message, state: FSMContext) -> None:
     ism_familiya = (message.text or "").strip()
@@ -199,7 +202,7 @@ async def ism_olish(message: types.Message, state: FSMContext) -> None:
     await state.update_data(ism_familiya=ism_familiya)
     await message.answer(
         f"🧑🏻‍✈️ Ism: {ism_familiya}\n\nQaysi sinfda o'qiyapsiz?",
-        reply_markup=sinf_klaviatura()
+        reply_markup=sinf_klaviatura(),
     )
     await state.set_state(Royxat.sinf)
 
@@ -217,7 +220,7 @@ async def sinf_olish(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.update_data(sinf=sinf)
     await callback.message.edit_text(
         f"🎓 Sinf: {sinf}\n\nYo'nalishni tanlang:",
-        reply_markup=yonalish_klaviatura()
+        reply_markup=yonalish_klaviatura(),
     )
     await state.set_state(Royxat.yonalish)
     await callback.answer()
@@ -250,12 +253,12 @@ async def manzil_olish(message: types.Message, state: FSMContext) -> None:
     keyboard = ReplyKeyboardMarkup(
         keyboard=[[KeyboardButton(text="📱 Telefon raqamini yuborish", request_contact=True)]],
         resize_keyboard=True,
-        one_time_keyboard=True
+        one_time_keyboard=True,
     )
     await message.answer(
         f"🎈 Manzil: {manzil}\n\n"
         f"Siz bilan bog'lanishimiz uchun telefon raqamingizni yuboring:",
-        reply_markup=keyboard
+        reply_markup=keyboard,
     )
     await state.set_state(Royxat.telefon)
 
@@ -279,7 +282,7 @@ async def telefon_olish(message: types.Message, state: FSMContext) -> None:
         "username": username,
         "holat": "kutilmoqda",
         "sana": now.strftime("%d.%m.%Y %H:%M"),
-        **data
+        **data,
     }
 
     await message.answer(
@@ -293,7 +296,7 @@ async def telefon_olish(message: types.Message, state: FSMContext) -> None:
         f"⌛ Arizangiz ko'rib chiqilmoqda.\n"
         f"E'tiboringiz uchun rahmat! 🙏\n\n"
         f"🏠 Bosh menyu: /start",
-        reply_markup=ReplyKeyboardRemove()
+        reply_markup=ReplyKeyboardRemove(),
     )
 
     admin_xabar = (
@@ -307,21 +310,20 @@ async def telefon_olish(message: types.Message, state: FSMContext) -> None:
         f"🆔 Telegram ID: {user_id}\n"
         f"🧑🏻‍✈️ Username: @{username or 'yoq'}"
     )
-    for admin_id in ADMIN_IDS:
-        try:
-            await bot.send_message(
-                chat_id=admin_id,
-                text=admin_xabar,
-                reply_markup=admin_menyu(ariza_id)
-            )
-        except Exception as e:
-            logging.error(f"Admin xabar xato: {e}")
+    if bot is not None:
+        for admin_id in ADMIN_IDS:
+            try:
+                await bot.send_message(
+                    chat_id=admin_id,
+                    text=admin_xabar,
+                    reply_markup=admin_menyu(ariza_id),
+                )
+            except Exception as exc:
+                logging.error("Admin xabar xato: %s", exc)
 
     await state.clear()
 
-# ==================================================
-# ADMIN QARORLARI
-# ==================================================
+
 async def _ariza_qaror(callback: types.CallbackQuery, holat: str) -> None:
     if not is_admin(callback.from_user.id):
         await callback.answer("⛔ Ruxsat yo'q!", show_alert=True)
@@ -358,10 +360,11 @@ async def _ariza_qaror(callback: types.CallbackQuery, holat: str) -> None:
         toast = "❌ Rad etildi!"
 
     await callback.message.edit_text((callback.message.text or "") + belgi)
-    try:
-        await bot.send_message(chat_id=user_id, text=xabar)
-    except Exception as e:
-        logging.error(f"Foydalanuvchiga xabar xato: {e}")
+    if bot is not None:
+        try:
+            await bot.send_message(chat_id=user_id, text=xabar)
+        except Exception as exc:
+            logging.error("Foydalanuvchiga xabar xato: %s", exc)
     await callback.answer(toast)
 
 
@@ -376,7 +379,7 @@ async def rad_etish(callback: types.CallbackQuery) -> None:
 
 
 async def main() -> None:
-    if not BOT_TOKEN:
+    if not BOT_TOKEN or bot is None:
         raise RuntimeError("BOT_TOKEN muhit o'zgaruvchisi topilmadi!")
     await start_web()
     await dp.start_polling(bot)
